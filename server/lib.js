@@ -12,10 +12,21 @@ const STREMIO_API = 'https://api.strem.io/api/'
 export async function stremioCall(method, body) {
   const res = await fetch(STREMIO_API + method, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+      origin: 'https://web.stremio.com',
+      referer: 'https://web.stremio.com/'
+    },
     body: JSON.stringify(body)
   })
-  return res.json()
+  const text = await res.text()
+  try {
+    return JSON.parse(text)
+  } catch {
+    return { error: { message: `API Stremio : réponse ${res.status}` } }
+  }
 }
 
 // Vérifie une clé de session Stremio et renvoie l'utilisateur (ou null).

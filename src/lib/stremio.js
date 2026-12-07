@@ -1,15 +1,38 @@
 // Compte Stremio + protocole ouvert des addons Stremio.
 import { getState, setState } from './store.js'
 
+const STREMIO_API = 'https://api.strem.io/api/'
+
+async function parse(res) {
+  const text = await res.text()
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new Error(`Réponse inattendue (${res.status})`)
+  }
+}
+
+// Appel direct à l'API Stremio depuis le navigateur ; repli sur le proxy Cloudflare.
 async function api(method, body) {
-  const res = await fetch('/api/stremio/' + method, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body)
-  })
-  const data = await res.json().catch(() => ({}))
+  let data
+  try {
+    const res = await fetch(STREMIO_API + method, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+    data = await parse(res)
+  } catch {
+    const res = await fetch('/api/stremio/' + method, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+    data = await parse(res)
+  }
   if (data.error) {
-    const msg = typeof data.error === 'string' ? data.error : data.error.message || 'Erreur Stremio'
+    const e = data.error
+    const msg = typeof e === 'string' ? e : e.message || e.code || 'Erreur Stremio'
     throw new Error(msg)
   }
   return data.result
@@ -17,7 +40,7 @@ async function api(method, body) {
 
 export async function login(email, password) {
   const result = await api('login', { type: 'Login', email, password, facebook: false })
-  if (!result?.authKey) throw new Error('Identifiants incorrects')
+  if (!result?.authKey) throw new Error('Stremio n\u2019a pas renvoyé de session')
   setState({ auth: { authKey: result.authKey, user: { _id: result.user?._id, email: result.user?.email } } }, { sync: false })
   await refreshAddons()
   return result

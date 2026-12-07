@@ -35,7 +35,8 @@ export default function Login() {
       if (useKey) await loginWithKey(key.trim())
       else await login(email.trim(), password)
     } catch (e2) {
-      setErr(e2.message === 'USER_NOT_FOUND' || /pass/i.test(e2.message) ? 'E-mail ou mot de passe incorrect' : e2.message)
+      const m = String(e2.message || '')
+      setErr(/user_not_found|wrong_pass|password|passphrase/i.test(m) ? 'E-mail ou mot de passe refusé par Stremio' : m || 'Connexion impossible')
     }
     setBusy(false)
   }
@@ -61,7 +62,7 @@ export default function Login() {
             <input className="field" placeholder="Clé de session Stremio (authKey)" value={key} onChange={e => setKey(e.target.value)} autoFocus />
           ) : (
             <>
-              <input className="field" type="email" placeholder="E-mail Stremio" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} autoFocus required />
+              <input className="field" type="email" placeholder="E-mail Stremio" autoComplete="username" autoCapitalize="none" autoCorrect="off" value={email} onChange={e => setEmail(e.target.value)} autoFocus required />
               <input className="field" type="password" placeholder="Mot de passe" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required />
             </>
           )}
